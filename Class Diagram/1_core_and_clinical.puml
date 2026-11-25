@@ -1,0 +1,197 @@
+@startuml
+scale 1.8
+title Part 1: Core Organization, Patient Folder & Medical/Pharmacy Domain
+
+top to bottom direction
+skinparam linetype polyline
+skinparam nodesep 35
+skinparam ranksep 60
+skinparam padding 8
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam packageStyle rectangle
+
+skinparam title {
+    FontSize 18
+    FontStyle bold
+    FontColor #123B4A
+}
+skinparam package {
+    BackgroundColor #F8FAFC
+    BorderColor #2A9D9F
+    FontColor #123B4A
+    FontStyle bold
+    FontSize 14
+}
+skinparam class {
+    BackgroundColor #FFFFFF
+    BorderColor #123B4A
+    ArrowColor #123B4A
+    HeaderBackgroundColor #E6F4F4
+    FontColor #1E293B
+    FontSize 13
+    FontStyle bold
+    AttributeFontColor #334155
+    AttributeFontSize 12
+    MethodFontSize 12
+}
+skinparam arrow {
+    FontSize 11
+    
+    FontColor #0F172A
+}
+
+package "1. Core & Organization" as PkgCore {
+    class Department {
+        - deptId : String
+        - name : String
+        - section : String
+        - status : String
+        + activateDepartment() : void
+        + deactivateDepartment() : void
+        + getActiveAssignments() : List<StaffAssignment>
+    }
+
+    class Role {
+        - roleId : String
+        - roleTitle : String
+        - category : String
+        - isSupervisory : Boolean
+        + isSupervisoryRole() : Boolean
+        + updateRoleTitle(title : String) : void
+    }
+
+    class Staff {
+        - staffId : String
+        - fullName : String
+        - specialty : String
+        - licenseNo : String
+        - status : String
+        + assignRole(role : Role) : void
+        + removeRole(role : Role) : void
+        + updateStatus(status : String) : void
+    }
+
+    class StaffAssignment {
+        - assignmentId : String
+        - startDate : Date
+        - endDate : Date
+        - shiftType : String
+        + endAssignment(endDate : Date) : void
+        + updateShift(shift : String) : void
+    }
+
+    Staff "0..*" -- "1..*" Role : holds
+    Staff "1" -- "0..*" StaffAssignment : assigned via
+    Department "1" o-- "0..*" StaffAssignment : includes
+}
+
+package "2. Beneficiary & Digital Folder" as PkgFolder {
+    class Beneficiary {
+        - beneficiaryId : String
+        - fullName : String
+        - gender : String
+        - barcodeId : String
+        - admissionDate : Date
+        - status : String
+        + updatePersonalInfo() : void
+        + assignBarcode(code : String) : void
+        + dischargeBeneficiary(date : Date) : void
+    }
+
+    class DigitalPatientFolder {
+        - folderId : String
+        - createdDate : Date
+        - lastUpdated : DateTime
+        - accessStatus : String
+        + touchLastUpdated() : void
+        + linkMedicalSummary() : void
+    }
+
+    Beneficiary "1" *-- "1" DigitalPatientFolder : owns
+}
+
+package "3. Medical & Pharmacy" as PkgMedical {
+    class MedicalRecord {
+        - recordId : String
+        - diagnosis : String
+        - medicalHistory : Text
+        - vitalSigns : String
+        - medicalNotes : Text
+        + updateDiagnosis(diag : String) : void
+        + recordVitalSigns(vitals : String) : void
+        + appendMedicalNote(note : Text) : void
+    }
+
+    class Referral {
+        - referralId : String
+        - referralType : String
+        - referralDate : Date
+        - instructions : Text
+        - status : String
+        + recordInstructions(text : Text) : void
+        + updateStatus(status : String) : void
+    }
+
+    class LabTest {
+        - testId : String
+        - testType : String
+        - requestDate : Date
+        - result : String
+        - resultDate : Date
+        + recordResult(result : String, date : Date) : void
+        + cancelTest() : void
+    }
+
+    class Medication {
+        - medicationId : String
+        - name : String
+        - description : String
+        - stockQuantity : Integer
+        + updateInfo(desc : String) : void
+        + adjustStock(delta : Integer) : void
+    }
+
+    class MedicationOrder {
+        - orderId : String
+        - orderDate : DateTime
+        - dispenseStatus : String
+        - dispensedDate : DateTime
+        + addOrderItem(item : MedicationOrderItem) : void
+        + markAsDispensed(date : DateTime) : void
+    }
+
+    class MedicationOrderItem {
+        - itemId : String
+        - dosage : String
+        - frequency : String
+        - duration : String
+        - quantity : Integer
+        + updateDosageAndFrequency(dose : String, freq : String) : void
+    }
+
+    class EmergencyRecord {
+        - emergencyId : String
+        - incidentDate : DateTime
+        - vitalSummary : Text
+        - sharedWithAmbulance : Boolean
+        + compileEmergencySummary() : Text
+        + markAsShared() : void
+    }
+
+    MedicalRecord "1" *-- "0..*" Referral : initiates
+    MedicalRecord "1" *-- "0..*" LabTest : requests
+    MedicalRecord "1" *-- "0..*" MedicationOrder : includes
+    MedicationOrder "1" *-- "1..*" MedicationOrderItem : consists of
+    MedicationOrderItem "0..*" --> "1" Medication : references
+}
+
+' Cross-Package Links (Part 1)
+DigitalPatientFolder "1" *-- "0..1" MedicalRecord : contains
+DigitalPatientFolder "1" *-- "0..*" EmergencyRecord : records
+Department "1" -- "0..*" Referral : receives
+Staff "1" -- "0..*" MedicationOrder : prescribes {role = Doctor}
+Staff "0..1" -- "0..*" MedicationOrder : dispenses {role = Pharmacist}
+Staff "1..*" -- "0..*" EmergencyRecord : handles & shares {role = Emergency / Medical}
+
+@enduml

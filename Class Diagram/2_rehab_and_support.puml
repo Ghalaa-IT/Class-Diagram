@@ -1,0 +1,203 @@
+@startuml
+scale 1.6
+title Part 2: Rehabilitation, Training, Psychological, Social & Nutrition Domain
+
+' ==========================================
+' Portrait A4 Layout Configuration
+' ==========================================
+left to right direction
+skinparam linetype polyline
+skinparam nodesep 30
+skinparam ranksep 65
+skinparam padding 7
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam packageStyle rectangle
+
+skinparam title {
+    FontSize 17
+    FontStyle bold
+    FontColor #123B4A
+}
+skinparam package {
+    BackgroundColor #F8FAFC
+    BorderColor #2A9D9F
+    FontColor #123B4A
+    FontStyle bold
+    FontSize 13
+}
+skinparam class {
+    BackgroundColor #FFFFFF
+    BorderColor #123B4A
+    ArrowColor #123B4A
+    HeaderBackgroundColor #E6F4F4
+    FontColor #1E293B
+    FontSize 12
+    FontStyle bold
+    AttributeFontColor #334155
+    AttributeFontSize 11
+    MethodFontSize 11
+}
+skinparam arrow {
+    FontSize 11
+    FontColor #0F172A
+}
+skinparam note {
+    BackgroundColor #FFFBEB
+    BorderColor #D97706
+    FontColor #78350F
+    FontSize 11
+}
+
+' Reference Classes from Core/Folder
+together {
+    class DigitalPatientFolder <<Reference>> #F1F5F9 {
+        - folderId : String
+    }
+    class Department <<Reference>> #F1F5F9 {
+        - deptId : String
+    }
+    class Staff <<Reference>> #F1F5F9 {
+        - staffId : String
+    }
+}
+
+package "4. Rehabilitation & Training" as PkgRehab {
+    class PhysiotherapyRecord {
+        - physioId : String
+        - treatmentPlan : Text
+        - dischargeSummary : Text
+        - status : String
+        + updateTreatmentPlan(plan : Text) : void
+        + completeDischarge(summary : Text) : void
+    }
+
+    class PhysiotherapySession {
+        - sessionId : String
+        - sessionDate : DateTime
+        - notes : Text
+        - progressStatus : String
+        + recordSessionNotes(notes : Text) : void
+        + attachEquipment(eq : PhysiotherapyEquipment) : void
+    }
+
+    class PhysiotherapyEquipment {
+        - equipmentId : String
+        - name : String
+        - serialNumber : String
+        - conditionStatus : String
+        + updateCondition(status : String) : void
+        + markForMaintenance() : void
+    }
+
+    class TrainingRecord {
+        - trainingId : String
+        - trainingPlanDetails : Text
+        - status : String
+        + updateTrainingPlan(details : Text) : void
+        + closeTrainingRecord() : void
+    }
+
+    class IndividualGoal {
+        - goalId : String
+        - description : String
+        - targetDate : Date
+        - achievementStatus : String
+        + updateAchievementStatus(status : String) : void
+    }
+
+    class TrainingSession {
+        - sessionId : String
+        - sessionDate : DateTime
+        - performanceNotes : Text
+        + recordPerformance(notes : Text) : void
+    }
+
+    PhysiotherapyRecord "1" *-- "0..*" PhysiotherapySession : tracks
+    PhysiotherapySession "0..*" -- "0..*" PhysiotherapyEquipment : uses
+    TrainingRecord "1" *-- "0..*" IndividualGoal : defines
+    TrainingRecord "1" *-- "0..*" TrainingSession : tracks
+}
+
+package "5. Psychological, Social & Nutrition" as PkgSupport {
+    class PsychologicalRecord {
+        - psychId : String
+        - caseStudy : Text
+        - treatmentPlan : Text
+        - status : String
+        + updateCaseStudy(study : Text) : void
+        + updateTreatmentPlan(plan : Text) : void
+    }
+
+    class SocialRecord {
+        - socialId : String
+        - socialCaseInfo : Text
+        - followUpNotes : Text
+        - caseNotes : Text
+        + appendFollowUpNote(note : Text) : void
+        + updateSocialCaseInfo(info : Text) : void
+    }
+
+    class NutritionRecord {
+        - nutritionId : String
+        - dietPlan : Text
+        - nutritionCardNo : String
+        - status : String
+        + updateDietPlan(plan : Text) : void
+        + issueNutritionCard(cardNo : String) : void
+    }
+
+    class WeightLog {
+        - weightLogId : String
+        - weightKg : Float
+        - bmi : Float
+        - recordedDate : Date
+        + calculateBmi(heightM : Float) : Float
+    }
+
+    class ClinicalAssessment {
+        - assessmentId : String
+        - domain : String
+        - assessmentDate : Date
+        - scoreOrResult : String
+        - notes : Text
+        + finalizeAssessment(result : String) : void
+    }
+
+    class FoodStorageLog {
+        - logId : String
+        - storageUnit : String
+        - temperature : Float
+        - recordedAt : DateTime
+        + isTemperatureSafe(min : Float, max : Float) : Boolean
+    }
+
+    NutritionRecord "1" *-- "0..*" WeightLog : monitors
+    PsychologicalRecord "0..1" *-- "0..*" ClinicalAssessment : evaluates via
+    NutritionRecord "0..1" *-- "0..*" ClinicalAssessment : evaluates via
+
+    note bottom of ClinicalAssessment
+      **Constraint:** {xor, exactly one of the four associations}
+      Each ClinicalAssessment belongs to **exactly one** specialized record
+      (Psychological, Physiotherapy, Training, or Nutrition).
+    end note
+}
+
+' Vertical Portrait Stacking Hints
+PkgRehab -[hidden]-> PkgSupport
+
+' Cross-Package Links (Part 2)
+DigitalPatientFolder "1" *-- "0..1" PhysiotherapyRecord : contains
+DigitalPatientFolder "1" *-- "0..1" TrainingRecord : contains
+DigitalPatientFolder "1" *-- "0..1" PsychologicalRecord : contains
+DigitalPatientFolder "1" *-- "0..1" SocialRecord : contains
+DigitalPatientFolder "1" *-- "0..1" NutritionRecord : contains
+
+PhysiotherapyRecord "0..1" *-- "0..*" ClinicalAssessment : evaluates via
+TrainingRecord "0..1" *-- "0..*" ClinicalAssessment : evaluates via
+
+Department "1" o-- "0..*" PhysiotherapyEquipment : manages
+Department "1" -- "0..*" FoodStorageLog : belongs to
+Staff "1" -- "0..*" FoodStorageLog : records {role = Nutritionist}
+
+@enduml

@@ -1,0 +1,195 @@
+@startuml
+scale 1.6
+title Part 3: Care Services, Dormitories, Inventory, Operations & Contracts Domain
+
+' ==========================================
+' Portrait A4 Layout Configuration
+' ==========================================
+left to right direction
+skinparam linetype polyline
+skinparam nodesep 30
+skinparam ranksep 65
+skinparam padding 7
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam packageStyle rectangle
+
+skinparam title {
+    FontSize 17
+    FontStyle bold
+    FontColor #123B4A
+}
+skinparam package {
+    BackgroundColor #F8FAFC
+    BorderColor #2A9D9F
+    FontColor #123B4A
+    FontStyle bold
+    FontSize 13
+}
+skinparam class {
+    BackgroundColor #FFFFFF
+    BorderColor #123B4A
+    ArrowColor #123B4A
+    HeaderBackgroundColor #E6F4F4
+    FontColor #1E293B
+    FontSize 12
+    FontStyle bold
+    AttributeFontColor #334155
+    AttributeFontSize 11
+    MethodFontSize 11
+}
+skinparam arrow {
+    FontSize 11
+    FontColor #0F172A
+}
+
+' Reference Classes from Core/Folder
+together {
+    class Staff <<Reference>> #F1F5F9 {
+        - staffId : String
+    }
+    class StaffAssignment <<Reference>> #F1F5F9 {
+        - assignmentId : String
+    }
+    class Beneficiary <<Reference>> #F1F5F9 {
+        - beneficiaryId : String
+    }
+    class DigitalPatientFolder <<Reference>> #F1F5F9 {
+        - folderId : String
+    }
+}
+
+package "6. Care & Dormitory" as PkgCare {
+    class Dormitory {
+        - dormitoryId : String
+        - name : String
+        - section : String
+        - capacity : Integer
+        + hasAvailableCapacity() : Boolean
+        + updateCapacity(cap : Integer) : void
+    }
+
+    class CareServiceRecord {
+        - serviceId : String
+        - serviceDate : Date
+        - monitoringNotes : Text
+        - serviceStatus : String
+        + recordMonitoringNotes(notes : Text) : void
+        + updateServiceStatus(status : String) : void
+    }
+
+    class CareTask {
+        - taskId : String
+        - title : String
+        - assignedDate : DateTime
+        - completionStatus : String
+        - reviewNotes : Text
+        + markCompleted() : void
+        + recordSupervisorReview(notes : Text) : void
+    }
+
+    Dormitory "1" o-- "0..*" CareServiceRecord : monitored in
+}
+
+package "7. Inventory & Operations" as PkgOps {
+    class InventoryItem {
+        - itemId : String
+        - itemName : String
+        - category : String
+        - quantityInStock : Integer
+        - section : String
+        + deductStock(qty : Integer) : void
+        + restock(qty : Integer) : void
+        + calculateShortage(threshold : Integer) : Integer
+    }
+
+    class MaterialDistribution {
+        - distId : String
+        - distributionDate : Date
+        - purpose : String
+        - status : String
+        + addDistributionItem(item : MaterialDistributionItem) : void
+        + completeDistribution() : void
+    }
+
+    class MaterialDistributionItem {
+        - distItemId : String
+        - quantityRequested : Integer
+        - quantityConsumed : Integer
+        + recordConsumedQuantity(qty : Integer) : void
+    }
+
+    class OperationalRequest {
+        - requestId : String
+        - requestType : String
+        - section : String
+        - submissionDate : Date
+        - approvalStatus : String
+        + approve() : void
+        + reject() : void
+    }
+
+    MaterialDistribution "1" *-- "1..*" MaterialDistributionItem : consists of
+    MaterialDistributionItem "0..*" --> "1" InventoryItem : references
+}
+
+package "8. Contracts & Reports" as PkgContracts {
+    class Contract {
+        - contractId : String
+        - contractType : String
+        - contractorName : String
+        - startDate : Date
+        - endDate : Date
+        + isActive(currentDate : Date) : Boolean
+        + renewContract(newEndDate : Date) : void
+    }
+
+    class ContractPerformanceLog {
+        - perfLogId : String
+        - evaluationDate : Date
+        - ratingScore : Float
+        - notes : Text
+        + updateScore(score : Float) : void
+    }
+
+    class ContractIssue {
+        - issueId : String
+        - description : Text
+        - reportedDate : Date
+        - resolutionStatus : String
+        + markResolved() : void
+    }
+
+    class Report {
+        - reportId : String
+        - reportCategory : String
+        - generatedDate : DateTime
+        - period : String
+        - contentSummary : Text
+        + compileSummary(data : Text) : void
+        + finalizeReport() : void
+    }
+
+    Contract "1" *-- "0..*" ContractPerformanceLog : evaluated via
+    Contract "1" *-- "0..*" ContractIssue : logs
+}
+
+' Vertical Portrait Stacking Hints
+PkgCare -[hidden]-> PkgOps
+PkgOps -[hidden]-> PkgContracts
+
+' Cross-Package Links (Part 3)
+Dormitory "1" o-- "0..*" Beneficiary : accommodates
+Dormitory "0..1" o-- "0..*" StaffAssignment : staffed via
+DigitalPatientFolder "1" *-- "0..*" CareServiceRecord : records
+
+Staff "1" -- "0..*" CareServiceRecord : monitors {role = Service Monitor}
+Staff "1" --> "0..*" CareTask : assigns & reviews {role = Supervisor}
+Staff "1..*" --> "0..*" CareTask : executes {role = Assignee}
+Staff "1" -- "0..*" MaterialDistribution : requests & logs {role = Warehouse / Monitor}
+Staff "1" --> "0..*" OperationalRequest : submits
+Staff "0..1" --> "0..*" OperationalRequest : approves {role = Supervisor / Manager}
+Staff "1" -- "0..*" Contract : supervises {role = Contract Supervisor}
+Staff "1" -- "0..*" Report : generates
+
+@enduml
